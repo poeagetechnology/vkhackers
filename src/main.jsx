@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/anybody/standard.css";
-import "@fontsource-variable/instrument-sans";
+import "@fontsource-variable/sofia-sans-extra-condensed";
+import "@fontsource-variable/figtree";
 import "lenis/dist/lenis.css";
 import "./styles.css";
 import App from "./App.jsx";

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
+import { NAME } from "../content.js";
 import { CUTS, PIN_LENGTHS, facePlate, housingHalf, keyPin, keyTop, pinZ, plugDisc, plugHalf, spring } from "./geometry.js";
 import { brass, chrome, dull, gold, setGlass, shellBrass, shellSteel, steel } from "./materials.js";
 import { PIN_COUNT, clamp, ease, mix, stage } from "./timeline.js";
@@ -16,7 +17,7 @@ function Stamp(props) {
     document.fonts.load("800 100px 'Anybody Variable'").catch(() => {}).then(() => {
       if (!live) return;
       const c = document.createElement("canvas"); c.width = 1024; c.height = 160;
-      const g = c.getContext("2d"); g.font = "800 118px 'Anybody Variable',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText("VKHACKERS", 512, 84, 1000);
+      const g = c.getContext("2d"); g.font = "800 118px 'Anybody Variable',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.font = `800 ${Math.min(118, 118 * 980 / g.measureText(NAME).width)}px 'Anybody Variable',sans-serif`; g.fillText(NAME, 512, 84);
       texture = new T.CanvasTexture(c); texture.anisotropy = 8; setMap(texture);
     });
     return () => { live = false; texture?.dispose(); };

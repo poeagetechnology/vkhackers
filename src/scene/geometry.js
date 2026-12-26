@@ -1,67 +1,53 @@
 import * as T from "three";
-import { PIN_COUNT } from "./timeline.js";
+import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 
-export const BOW = 5.35;
-export const pinZ = (i) => 2.1 - i * 0.85;
-export const PIN_LENGTHS = [0.72, 0.93, 0.6, 0.85, 0.66, 0.9];
-export const CUTS = PIN_LENGTHS.map((l) => 1 - l); // pin height when its top meets the edge of the plug
+const ring = (count, radius, y, turn = 0) =>
+  Array.from({ length: count }, (_, i) => { const a = ((i + turn) / count) * Math.PI * 2; return new T.Vector3(Math.cos(a) * radius, y, Math.sin(a) * radius); });
 
-const extrude = (shape, depth, bevel = 0.035) =>
-  new T.ExtrudeGeometry(shape, { depth: depth - 2 * bevel, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 4, curveSegments: 64 }).translate(0, 0, bevel);
-const trace = (path, points, ox = 0) => { points.forEach(([x, y], i) => (i ? path.lineTo(x + ox, y) : path.moveTo(x + ox, y))); path.closePath(); return path; };
+// A brilliant-cut diamond: flat table, crown, girdle, pavilion and point.
+export const diamond = () => new ConvexGeometry([
+  ...ring(8, 0.8, 0.66), ...ring(8, 1.17, 0.42, 0.5), ...ring(16, 1.42, 0.09), ...ring(16, 1.42, 0), ...ring(8, 0.68, -0.86, 0.5), new T.Vector3(0, -1.62, 0),
+]);
 
-const R = 1.7, B = 1.03, W = 0.8, G = 0.34, SHOULDER = Math.atan2(1.5, W);
+// Sixteen armour plates that follow the diamond's shape: eight above, eight below.
+export function armour() {
+  const SIDES = 8, top = ring(SIDES, 0.92, 1.02), middle = ring(SIDES, 1.86, 0.12), low = ring(SIDES, 0.42, -1.86), plates = [];
+  const plate = (corners, row, i) => {
+    const centre = corners.reduce((s, c) => s.add(c), new T.Vector3()).multiplyScalar(1 / corners.length);
+    const normal = new T.Vector3().crossVectors(corners[1].clone().sub(corners[0]), corners[3].clone().sub(corners[0])).normalize();
+    if (normal.dot(centre) < 0) normal.negate();
+    const at = (c, shrink, depth) => c.clone().sub(centre).multiplyScalar(shrink).addScaledVector(normal, depth);
+    // three layers give each plate a bevelled edge that catches light
+    const points = corners.flatMap((c) => [at(c, 0.9, 0), at(c, 0.965, -0.045), at(c, 0.95, -0.15)]);
+    plates.push({ geometry: new ConvexGeometry(points), centre, normal, row, i, order: (i + row * 0.5) / SIDES });
+  };
+  for (let i = 0; i < SIDES; i++) {
+    const n = (i + 1) % SIDES;
+    plate([top[i], top[n], middle[n], middle[i]], 0, i);
+    plate([middle[i], middle[n], low[n], low[i]], 1, i);
+  }
+  return plates;
+}
 
-export function housingHalf() {
-  const s = new T.Shape(), a = Math.acos(G / B), y = Math.sin(a) * B;
-  s.moveTo(G, y); s.lineTo(G, 4.1); s.lineTo(W - 0.25, 4.1); s.quadraticCurveTo(W, 4.1, W, 3.85); s.lineTo(W, 1.5);
-  s.absarc(0, 0, R, SHOULDER, -Math.acos(G / R), true); s.lineTo(G, -y); s.absarc(0, 0, B, -a, a, false);
-  return extrude(s, 5.7);
+// Painted studio the diamond refracts: bright softboxes, brand blues and dark gaps for sparkle.
+export function studio() {
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 512;
+  const g = c.getContext("2d"), box = (color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+  const sky = g.createLinearGradient(0, 0, 0, 512); sky.addColorStop(0, "#ffffff"); sky.addColorStop(0.45, "#c9d4ff"); sky.addColorStop(0.7, "#5a6cff"); sky.addColorStop(1, "#1a2bd8");
+  g.fillStyle = sky; g.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 8; i++) {
+    const x = i * 128;
+    box("#0a0f2c", x + 6, 70 + (i % 3) * 30, 20, 250); box("#2236ff", x + 34, 120, 30 + (i % 2) * 16, 210);
+    box("#ffffff", x + 78, 40 + (i % 2) * 60, 30, 210); box(i % 2 ? "#7fe0ff" : "#aab6ff", x + 112, 180, 12, 170);
+  }
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace; t.mapping = T.EquirectangularReflectionMapping; t.wrapS = T.RepeatWrapping; t.generateMipmaps = false; t.minFilter = T.LinearFilter;
+  return t;
 }
-export function facePlate() {
-  const s = new T.Shape();
-  s.moveTo(W, 1.5); s.lineTo(W, 3.85); s.quadraticCurveTo(W, 4.1, W - 0.25, 4.1); s.lineTo(-W + 0.25, 4.1); s.quadraticCurveTo(-W, 4.1, -W, 3.85); s.lineTo(-W, 1.5);
-  s.absarc(0, 0, R, Math.PI - SHOULDER, SHOULDER + Math.PI * 2, false);
-  s.holes.push(new T.Path().absarc(0, 0, B, 0, Math.PI * 2, true));
-  return extrude(s, 0.3, 0.05);
+export function softShadow() {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, "rgba(10,15,44,.42)"); r.addColorStop(0.5, "rgba(10,15,44,.13)"); r.addColorStop(1, "rgba(10,15,44,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return new T.CanvasTexture(c);
 }
-export function plugHalf() {
-  const s = new T.Shape(), a = Math.acos(0.3);
-  s.moveTo(0.3, -Math.sin(a)); s.absarc(0, 0, 1, -a, a, false); s.closePath();
-  return extrude(s, 5.7);
-}
-export function plugDisc() {
-  const s = new T.Shape(); s.absarc(0, 0, 1, 0, Math.PI * 2, false);
-  s.holes.push(trace(new T.Path(), [[-.16, -.8], [-.16, -.2], [-.25, -.12], [-.25, .08], [-.16, .16], [-.16, .68], [.16, .68], [.16, .3], [.24, .22], [.24, .04], [.16, -.04], [.16, -.8]]));
-  return extrude(s, 0.36, 0.05);
-}
-export const keyPin = (l) =>
-  new T.LatheGeometry([[0, 0], [.09, 0], [.26, .13], [.26, l - .03], [.23, l], [0, l]].map(([x, y]) => new T.Vector2(x, y)), 40);
-
-class Coil extends T.Curve {
-  getPoint(t, o = new T.Vector3()) { const a = t * Math.PI * 16; return o.set(Math.cos(a) * 0.2, t, Math.sin(a) * 0.2); }
-}
-export const spring = () => new T.TubeGeometry(new Coil(), 260, 0.032, 8);
-
-// Height of the key's cut edge at lock position z when the key is fully in.
-export function keyTop(z) {
-  if (z > 2.75) return 0.6;
-  if (z < -2.95) return -1;
-  let y = 0.6;
-  for (let i = 0; i < PIN_COUNT; i++) y = Math.min(y, CUTS[i] + Math.max(0, Math.abs(z - pinZ(i)) - 0.13) * 1.25);
-  return Math.min(y, (z + 2.95) * 1.3 - 0.35);
-}
-export function vkKey() {
-  const s = new T.Shape(), x = (z) => -z;
-  s.moveTo(x(3.15), 0.6);
-  for (let z = 2.75; z > -2.94; z -= 0.05) s.lineTo(x(z), keyTop(z));
-  for (const [z, y] of [[-2.93, -.42], [-2.6, -.74], [3.15, -.74], [3.15, -.95], [3.5, -.95], [3.5, -1.05]]) s.lineTo(x(z), y);
-  s.quadraticCurveTo(x(3.5), -1.55, x(4), -1.55); s.lineTo(x(6.7), -1.55); s.quadraticCurveTo(x(7.2), -1.55, x(7.2), -1.05);
-  s.lineTo(x(7.2), 1.05); s.quadraticCurveTo(x(7.2), 1.55, x(6.7), 1.55); s.lineTo(x(4), 1.55); s.quadraticCurveTo(x(3.5), 1.55, x(3.5), 1.05);
-  s.lineTo(x(3.5), 0.82); s.lineTo(x(3.15), 0.82); s.closePath();
-  s.holes.push(trace(new T.Path(), [[0, .95], [.45, .95], [.78, -.25], [1.11, .95], [1.56, .95], [1, -.95], [.56, -.95]], -6.95));
-  s.holes.push(trace(new T.Path(), [[0, .95], [.42, .95], [.42, .22], [.95, .95], [1.48, .95], [.8, .08], [1.52, -.95], [1, -.95], [.42, -.12], [.42, -.95], [0, -.95]], -5.22));
-  return extrude(s, 0.27, 0.03).translate(BOW, 0, -0.135).rotateY(Math.PI / 2);
-}
-export const pickRod = () =>
-  new T.TubeGeometry(new T.CatmullRomCurve3([[0, 0, 0], [0, -.12, .03], [0, -.36, .2], [0, -.42, .6], [0, -.42, 3], [0, -.42, 7]].map((p) => new T.Vector3(...p))), 90, 0.065, 12);

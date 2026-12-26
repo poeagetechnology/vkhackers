@@ -15,18 +15,18 @@ const lines = brushed();
 const metal = (color, roughness, machined, extra) =>
   new T.MeshPhysicalMaterial({ color, roughness, metalness: 1, ...(machined && { roughnessMap: lines, bumpMap: lines, bumpScale: 0.05 }), ...extra });
 
-export const steel = metal("#cfccca", 0.42, true);
-export const dull = metal("#8d8683", 0.6, true);
-export const brass = metal("#e0a94e", 0.38, true);
-export const gold = metal("#f0bd62", 0.22, false, { clearcoat: 0.6, clearcoatRoughness: 0.12 });
-export const keyGold = metal("#f2bf66", 0.24, false, { clearcoat: 0.5, clearcoatRoughness: 0.15 });
+export const steel = metal("#d3d5d9", 0.42, true);
+export const dull = metal("#a3a4a8", 0.6, true);
+export const brass = metal("#efb552", 0.38, true);
+export const gold = metal("#f7c766", 0.22, false, { clearcoat: 0.6, clearcoatRoughness: 0.12 });
+export const keyGold = metal("#f8c868", 0.24, false, { clearcoat: 0.5, clearcoatRoughness: 0.15 });
 export const chrome = metal("#f2f0ee", 0.1);
 export const handle = new T.MeshPhysicalMaterial({ color: "#cb2510", roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08 });
 
 // These two change from metal to glass while scrolling.
 export const shellSteel = steel.clone(), shellBrass = brass.clone();
-shellSteel.userData = { solid: 0.42, bump: 0.05, tint: new T.Color("#cfccca"), clear: new T.Color("#ffffff") };
-shellBrass.userData = { solid: 0.38, bump: 0.05, tint: new T.Color("#e0a94e"), clear: new T.Color("#ffd89a") };
+shellSteel.userData = { solid: 0.42, bump: 0.05, tint: new T.Color("#d3d5d9"), clear: new T.Color("#ffffff") };
+shellBrass.userData = { solid: 0.38, bump: 0.05, tint: new T.Color("#efb552"), clear: new T.Color("#ffd89a") };
 for (const m of [shellSteel, shellBrass]) Object.assign(m, { ior: 1.22, thickness: 0.2, specularIntensity: 1 });
 
 export function setGlass(m, g) {

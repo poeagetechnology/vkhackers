@@ -1,9 +1,14 @@
 // Edit the words on the site here.
 
+// The business name. It appears in the header, text, footer, browser tab and giant lettering.
+export const NAME = "VKHACKERS";
+// The same name in two parts for the giant lettering: the diamond sits between them.
+export const NAME_PARTS = ["VK", "HACKERS"];
+
 // Your business email. Requests from the contact form are addressed to it.
 export const CONTACT_EMAIL = "";
 
-// Six services, one for each pin in the lock.
+// Six services, one card each. The drawings are in components/Services.jsx.
 export const SERVICES = [
   { title: "Websites and web apps", text: "Your site is the door everyone can reach. We look for ways to read, change or steal what is behind it.", points: ["Logins and password resets", "Payments and customer data", "APIs behind the pages"] },
   { title: "Mobile apps", text: "We take your Android or iOS app apart to see what it stores, what it sends and what it trusts.", points: ["Data left on the phone", "Traffic to your servers", "Hidden keys and secrets"] },

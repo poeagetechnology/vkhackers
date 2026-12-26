@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CONTACT_EMAIL, SERVICES } from "../content.js";
+import { CONTACT_EMAIL, NAME, SERVICES } from "../content.js";
 
 const OPTIONS = [...SERVICES.map((s) => s.title), "Not sure yet"];
 const EMPTY = { name: "", email: "", what: OPTIONS[0], more: "" };
@@ -18,7 +18,7 @@ export default function ContactForm() {
 
   const submit = (e) => {
     e.preventDefault();
-    setRequest(`Security test request for VKHACKERS\n\nName: ${form.name}\nEmail: ${form.email}\nTest: ${form.what}\n\n${form.more}`.trim());
+    setRequest(`Security test request for ${NAME}\n\nName: ${form.name}\nEmail: ${form.email}\nTest: ${form.what}\n\n${form.more}`.trim());
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(request); setCopied("Copied"); }

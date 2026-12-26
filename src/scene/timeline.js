@@ -1,35 +1,32 @@
 // No three.js import here: the page itself uses this file, and 3D code must stay in its own download.
-export const PIN_COUNT = 6;
-
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, t) => a + (b - a) * t;
 export const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
-/* One keyframe per page section, in order.
-   cam / look: camera position and target    side: +1 puts the object left, -1 right
-   open: shell apart   glass: shell see-through   set: pins picked   pick: pick inserted
-   key: key travel (0 = fully in)   lift: key height   turn: quarter turn
-   drop: lock leaves   spin: key can spin   glow: light behind the object */
-const frame = (cam, look, side, rest = {}) => ({ cam, look, side, open: 0, glass: 0, set: 0, pick: 0, key: 16, lift: 0, turn: 0, drop: 0, spin: 0, glow: 1, ...rest });
-
+/* One frame per data-k element, in page order.
+   wide / tall: [x, y, size] on wide and narrow screens. x and y run from -1 to 1 across the screen.
+   sideways: optional position for phones held sideways
+   open: how far the armour plates float out (0 = closed)   plates: plate size   lean: tilt towards you   drag: visitor can spin it */
+const frame = (wide, tall, open, rest = {}) => ({ wide, tall, open, plates: 1, lean: 0.25, drag: 0, ...rest });
 export const FRAMES = [
-  frame([8.8, 4.3, 13.6], [0, 1.1, 0], -1.1),
-  frame([13.5, 4.6, 9.5], [0, 1.1, 0.7], 1, { open: 0.13, glass: 1 }),
-  ...Array.from({ length: PIN_COUNT }, (_, i) =>
-    frame([14.8 - (i % 2) * 0.9, 3 + (i % 3) * 0.9, 3.4 - i * 1.2], [0, 1.55, 0.5 - i * 0.12], 1, { open: 1, glass: 1, set: i + 1, pick: 1 })),
-  frame([16.5, 2.8, 4], [0, 1.4, 2.3], 1, { open: 1, glass: 1, set: 6, key: 0 }),
-  frame([3.6, 5.2, 18.5], [0, 1.1, 1.6], -1, { set: 6, key: 0, turn: 1 }),
-  frame([7, 2, 17], [0, 1, 0], -1, { set: 6, key: 9, lift: 12, drop: 1, glow: 0 }),
-  frame([21, 1.6, 10.6], [0, 0, 8.6], 1, { set: 6, key: 6, drop: 1, spin: 1 }),
-  frame([-6, 4.6, 18], [0, 1, 1.8], -1, { set: 6, key: 0, turn: 1 }),
+  frame([-0.42, 0.17, 0.66], [0, 0.14, 0.44], 0.62, { sideways: [-0.34, 0.3, 0.56] }),
+  frame([0.62, 0, 0.98], [0.35, 0.62, 0.36], 1, { lean: 0.5 }),
+  frame([0.74, 0.62, 0.36], [0.62, 0.66, 0.2], 0.3),
+  frame([-0.48, -0.02, 1], [0, 0.36, 0.56], 0.8),
+  frame([-0.48, -0.02, 1], [0, 0.36, 0.56], 0.5),
+  frame([-0.48, -0.02, 1], [0, 0.36, 0.56], 0.22),
+  frame([-0.48, -0.02, 1.08], [0, 0.36, 0.6], 0),
+  frame([1.7, 0.2, 0.7], [1.9, 0.4, 0.4], 0.1),
+  frame([-0.46, 0, 1.3], [0, 0.44, 0.68], 1.5, { plates: 0, lean: 0.32, drag: 1 }),
+  frame([-0.54, -0.36, 0.74], [0.5, 0.58, 0.3], 0.1),
 ];
-const NAMES = Object.keys(FRAMES[0]).filter((n) => n !== "cam" && n !== "look");
 
 // Shared by every 3D part. Written once per frame by Director, never through React state.
-export const stage = { ...FRAMES[0], cam: [...FRAMES[0].cam], look: [...FRAMES[0].look], p: null, intro: 0, speed: 0, mx: 0, my: 0, small: false, grab: null, spin: 0, spinSpeed: 0, keySpin: 0 };
+export const stage = { x: 0, y: 0, size: 1, open: 1, plates: 1, lean: 0, drag: 0, p: null, intro: 0, mx: 0, my: 0, grab: null, spin: 0, spinSpeed: 0 };
 
-export function sample(p) {
-  const i = Math.min(FRAMES.length - 2, Math.floor(p)), a = FRAMES[i], b = FRAMES[i + 1], t = ease((p - i - 0.12) / 0.76);
-  for (const n of NAMES) stage[n === "spin" ? "keySpin" : n] = mix(a[n], b[n], t);
-  for (let n = 0; n < 3; n++) { stage.cam[n] = mix(a.cam[n], b.cam[n], t); stage.look[n] = mix(a.look[n], b.look[n], t); }
+export function sample(p, narrow, sideways) {
+  const i = Math.min(FRAMES.length - 2, Math.floor(p)), a = FRAMES[i], b = FRAMES[i + 1], t = ease(p - i);
+  const spot = (f) => (!narrow ? f.wide : (sideways && f.sideways) || f.tall), from = spot(a), to = spot(b);
+  ["x", "y", "size"].forEach((n, j) => { stage[n] = mix(from[j], to[j], t); });
+  for (const n of ["open", "plates", "lean", "drag"]) stage[n] = mix(a[n], b[n], t);
 }
